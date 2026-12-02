@@ -44,7 +44,24 @@ docker run --rm -p 8080:8080 -e SECRET_KEY=아무값 -v smart-voca-data:/data sm
 | 설정 (도전) | VOCA-FR-061, 062 | |
 | 비기능 | VOCA-NFR-001 ~ 005 | |
 
-**CSV 중복 처리 (VOCA-FR-003)**: 대소문자만 다른 단어는 같은 단어로 봅니다. 이미 등록된 단어와 파일 안에서 두 번째로 나온 단어는 건너뛰고, 기존 뜻은 바꾸지 않습니다. 첫 줄이 `영단어,뜻`(또는 `word,meaning`)이면 제목으로 보고 건너뜁니다. 예전에 지운 단어를 다시 등록하면 그 단어의 학습 기록을 이어 갑니다.
+**CSV 중복 처리 (VOCA-FR-003)**: 대소문자만 다른 단어는 같은 단어로 봅니다. 이미 등록된 단어와 파일 안에서 두 번째로 나온 단어는 건너뛰고, 기존 뜻은 바꾸지 않습니다. 첫 줄이 `영단어,뜻`(또는 `word,meaning`)이면 제목으로 보고 건너뜁니다. 예전에 지운 단어를 다시 등록하면 그 단어의 학습 기록을 이어 갑니다. 제공 CSV(2,000개)는 한 번에 등록되며, 이 규모는 자동 테스트(`test_import_two_thousand_words`)로 확인합니다.
+
+### 요구사항별 코드 위치
+
+| 요구사항 | 코드 |
+|----------|------|
+| VOCA-FR-001~004 단어 등록·수정·삭제·검색 | `src/web/services/word_service_web.py` (`WebWordService`), `src/web/routers/words_api.py`, `src/web/static/words.js` |
+| VOCA-FR-003 CSV 가져오기 | `src/web/services/word_service_web.py` `import_csv` (문자 코드 판별 `src/web/security/csv_guard.py`) |
+| VOCA-FR-011~014 진도·암기·암기 이력 | `src/web/services/plan_service.py`, `src/core/day_planner.py`, 테이블 `memorize_logs` |
+| VOCA-FR-021~026 시험·출제 가중치·문항별 이력 | `src/web/services/test_service.py`, `src/core/quiz_builder.py`, 테이블 `test_results` |
+| VOCA-FR-031~034 학습 통계 | `src/web/services/stats_service.py`, `src/web/repositories/stats_repository.py`, `src/web/templates/stats.html` |
+| VOCA-FR-041~043 로그인·해시·계정 분리 | `src/web/services/auth_service.py`, `src/web/security/passwords.py` (argon2id), `src/web/repositories/*.py` (모든 쿼리에 `user_id`) |
+| VOCA-FR-051~053 다른 계정 이력 | `src/web/services/stats_service.py` `build_ranking`, `src/web/templates/ranking.html` |
+| VOCA-FR-061·062 설정 | `src/web/services/setting_service.py`, 테이블 `settings` |
+| VOCA-NFR-003 테이블 자동 생성 | `src/web/db/bootstrap.py` `prepare_database` — 앱이 시작할 때 `alembic upgrade head`로 모든 테이블을 만들고(`src/web/db/migrations/versions/`), 빈 DB면 공용 단어장을 넣는다. 테이블 정의는 `src/web/db/tables.py` (SQLAlchemy ORM) |
+| VOCA-SUB-035 DB 위치 | `src/web/settings.py` (`DB_PATH` → `sqlite:////data/voca.db`) |
+
+시스템 전체 구조는 [docs/설계_261202_시스템 아키텍처 설계서 v1.0.md](docs/%EC%84%A4%EA%B3%84_261202_%EC%8B%9C%EC%8A%A4%ED%85%9C%20%EC%95%84%ED%82%A4%ED%85%8D%EC%B2%98%20%EC%84%A4%EA%B3%84%EC%84%9C%20v1.0.md), 테이블 정의는 [docs/web/설계_261104_데이터 모델 v0.15.md](docs/web/%EC%84%A4%EA%B3%84_261104_%EB%8D%B0%EC%9D%B4%ED%84%B0%20%EB%AA%A8%EB%8D%B8%20v0.15.md)에 있습니다.
 
 ## 한 줄 설명
 
@@ -289,6 +306,9 @@ smart-voca/
 
 ## 문서
 
+- 시스템 아키텍처 설계서: [docs/설계_261202_시스템 아키텍처 설계서 v1.0.md](docs/%EC%84%A4%EA%B3%84_261202_%EC%8B%9C%EC%8A%A4%ED%85%9C%20%EC%95%84%ED%82%A4%ED%85%8D%EC%B2%98%20%EC%84%A4%EA%B3%84%EC%84%9C%20v1.0.md)
+- 데이터 설계서: [docs/web/설계_261104_데이터 모델 v0.15.md](docs/web/%EC%84%A4%EA%B3%84_261104_%EB%8D%B0%EC%9D%B4%ED%84%B0%20%EB%AA%A8%EB%8D%B8%20v0.15.md)
+- 기말 과제 요구사항 대응표: [docs/분석_261125_기말 과제 요구사항 대응표 v1.1.md](docs/%EB%B6%84%EC%84%9D_261125_%EA%B8%B0%EB%A7%90%20%EA%B3%BC%EC%A0%9C%20%EC%9A%94%EA%B5%AC%EC%82%AC%ED%95%AD%20%EB%8C%80%EC%9D%91%ED%91%9C%20v1.1.md)
 - 기획서: [docs/기획_261104_smart-voca 기획서 v0.14.md](docs/기획_261104_smart-voca%20기획서%20v0.14.md)
 - 웹 요구사항 명세: [docs/web/분석_261104_웹 요구사항 명세 v0.13.md](docs/web/분석_261104_웹%20요구사항%20명세%20v0.13.md)
 - 웹 전환 구현 계획: [docs/web/작업계획_261104_웹 구현 계획 v0.19.md](docs/web/작업계획_261104_웹%20구현%20계획%20v0.19.md)
