@@ -25,3 +25,5 @@ class SettingsData(BaseModel):
     wrong_threshold: StrictInt
     test_format: ChoiceText
     test_direction: ChoiceText
+    # 시험 문제 수 기본값 (VOCA-FR-061). 나중에 생긴 칸이라 보내지 않으면 기존 값을 그대로 둔다
+    test_count: StrictInt | None = None

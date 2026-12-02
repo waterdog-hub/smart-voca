@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from sqlalchemy.orm import Session
 
 from config import TEST_DIRECTION_LABELS, TEST_FORMAT_LABELS
-from web.db.tables import TEST_DIRECTIONS, TEST_FORMATS, UserSetting
+from web.db.tables import MAX_TEST_COUNT, MIN_TEST_COUNT, TEST_DIRECTIONS, TEST_FORMATS, UserSetting
 from web.errors import ApiError
 from web.repositories import setting_repository
 from web.schemas.settings import SettingsData
@@ -31,6 +31,7 @@ COUNT_FIELDS = (
     CountField("daily_review_count", "하루 복습 단어 수", 0),
     CountField("daily_wrong_count", "하루 오답 단어 최대 수", 0),
     CountField("wrong_threshold", "오답 단어 기준 (이 횟수 이상)", 1),
+    CountField("test_count", "시험 기본 문제 수", MIN_TEST_COUNT, MAX_TEST_COUNT),
 )
 # 표시 문구는 데스크톱 앱과 같은 대응표를 쓴다. 허용 값의 기준은 DB 제약과 같은 tables.py다
 FORMAT_CHOICES = tuple((code, label) for label, code in TEST_FORMAT_LABELS.items())
@@ -42,6 +43,8 @@ def find_setting_problems(values: SettingsData) -> dict[str, str]:
     problems = {}
     for field in COUNT_FIELDS:
         number = getattr(values, field.name)
+        if number is None:
+            continue  # 보내지 않은 칸 (test_count)
         if not field.minimum <= number <= field.maximum:
             problems[field.name] = f"{field.minimum} 이상 {field.maximum} 이하로 입력해 주세요."
     if values.test_format not in TEST_FORMATS:
@@ -65,7 +68,8 @@ class SettingService:
             raise ApiError(400, "VALIDATION_FAILED", "입력값을 확인해 주세요.", fields=problems)
         row = self.get()
         # 받은 칸만 바꾼다. ORM은 바뀐 열만 저장하므로 진도 생성이 올린 current_day를 덮어쓰지 않는다
-        for name, value in values.model_dump().items():
+        # 보내지 않은 칸(None)은 그대로 둔다
+        for name, value in values.model_dump(exclude_none=True).items():
             setattr(row, name, value)
         self.db.commit()
         return row

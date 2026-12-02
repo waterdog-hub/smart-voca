@@ -158,10 +158,19 @@ class PlanItem(Base):
     position: Mapped[int] = mapped_column(Integer)
 
 
+# 시험 문제 수 기본값의 기본과 범위. 시험 시작 API(1~200)와 같다 (VOCA-FR-061)
+DEFAULT_TEST_COUNT = 10
+MIN_TEST_COUNT = 1
+MAX_TEST_COUNT = 200
+
+
 class UserSetting(Base):
     __tablename__ = "settings"
     __table_args__ = (
         CheckConstraint("daily_new_count >= 1", name="daily_new_count_min"),
+        CheckConstraint(
+            f"test_count >= {MIN_TEST_COUNT} AND test_count <= {MAX_TEST_COUNT}", name="test_count_range"
+        ),
         allowed_values_check("test_format", TEST_FORMATS, "test_format_allowed"),
         allowed_values_check("test_direction", TEST_DIRECTIONS, "test_direction_allowed"),
     )
@@ -180,6 +189,10 @@ class UserSetting(Base):
         String(10),
         default=DEFAULT_SETTINGS["test_direction"],
         server_default=DEFAULT_SETTINGS["test_direction"],
+    )
+    # 시험 화면의 문항 수 기본값 (VOCA-FR-061, 마이그레이션 0005)
+    test_count: Mapped[int] = mapped_column(
+        Integer, default=DEFAULT_TEST_COUNT, server_default=text(str(DEFAULT_TEST_COUNT))
     )
     current_day: Mapped[int] = default_setting_column("current_day")
     # 가리키던 진도 항목이 지워지면 커서를 비운다 (데이터 모델 §3.4)

@@ -19,6 +19,7 @@ VALID_SETTINGS = {
     "wrong_threshold": 4,
     "test_format": "subjective",
     "test_direction": "both",
+    "test_count": 15,
 }
 DEFAULT_SETTINGS = {
     "daily_new_count": 20,
@@ -27,6 +28,7 @@ DEFAULT_SETTINGS = {
     "wrong_threshold": 3,
     "test_format": "multiple",
     "test_direction": "en_ko",
+    "test_count": 10,
 }
 
 
@@ -277,6 +279,32 @@ class SettingsPageTest(AuthTestCase):
         self.signup_and_login()
         self.assertIn('id="verify-banner"', self.client.get("/settings").text)
 
+
+
+class TestCountSettingTest(SettingsTestCase):
+    """시험 문제 수 기본값 (VOCA-FR-061)."""
+
+    def test_range_is_one_to_two_hundred(self):
+        for bad in (0, 201):
+            with self.subTest(bad=bad):
+                self.assert_rejected_field(self.put(test_count=bad), "test_count")
+        self.assertEqual(self.put(test_count=200).json()["test_count"], 200)
+
+    def test_missing_test_count_keeps_the_saved_value(self):
+        self.put(test_count=30)
+        body = {key: value for key, value in VALID_SETTINGS.items() if key != "test_count"}
+        response = self.client.put(SETTINGS_API, json=body, headers=self.headers)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["test_count"], 30)
+
+    def test_tests_page_uses_the_saved_count(self):
+        self.put(test_count=25)
+        self.assertIn('value="25"', self.client.get("/tests").text)
+
+    def test_settings_page_has_the_field(self):
+        html = self.client.get("/settings").text
+        self.assertIn('id="test_count"', html)
+        self.assertIn('max="200"', html)
 
 if __name__ == "__main__":
     unittest.main()

@@ -216,6 +216,7 @@ class DefaultValueTest(TableTestCase):
         self.assertEqual(setting.wrong_threshold, 3)
         self.assertEqual(setting.test_format, "multiple")
         self.assertEqual(setting.test_direction, "en_ko")
+        self.assertEqual(setting.test_count, 10)
         self.assertEqual(setting.current_day, 0)
 
 

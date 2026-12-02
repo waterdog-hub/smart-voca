@@ -19,7 +19,6 @@ from web.services.social_providers import PROVIDER_LABELS, PROVIDER_NAMES
 from web.services.setting_service import COUNT_FIELDS, DIRECTION_CHOICES, FORMAT_CHOICES
 from web.services.stats_service import StatsService
 from web.services.test_service import (
-    DEFAULT_QUESTION_COUNT,
     MAX_QUESTION_COUNT,
     MIN_QUESTION_COUNT,
     TestService,
@@ -208,7 +207,8 @@ def tests_page(request: Request, current: OptionalSession, db: DbSession) -> Res
         default_direction=setting.test_direction,
         min_count=MIN_QUESTION_COUNT,
         max_count=MAX_QUESTION_COUNT,
-        default_count=DEFAULT_QUESTION_COUNT,
+        # 설정의 시험 문제 수 기본값 (VOCA-FR-061)
+        default_count=setting.test_count,
     )
 
 

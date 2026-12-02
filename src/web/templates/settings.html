@@ -8,7 +8,7 @@
     <label for="{{ field.name }}">{{ field.label }}</label>
     <input id="{{ field.name }}" name="{{ field.name }}" type="number" inputmode="numeric" step="1"
            min="{{ field.minimum }}" max="{{ field.maximum }}" aria-describedby="{{ field.name }}-help" required>
-    <p class="help" id="{{ field.name }}-help">{{ field.minimum }} 이상</p>
+    <p class="help" id="{{ field.name }}-help">{{ field.minimum }} 이상{% if field.maximum < 9999 %} {{ field.maximum }} 이하{% endif %}</p>
     <p class="field-error" id="{{ field.name }}-error" hidden></p>
   </div>
   {% endfor %}
