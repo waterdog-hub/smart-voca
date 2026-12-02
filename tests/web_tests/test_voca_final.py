@@ -107,6 +107,24 @@ class WordWriteTest(AuthTestCase):
         apple = [item for item in self.words()["items"] if item["word"] == "apple"][0]
         self.assertEqual(apple["meaning"], "사과")
 
+    def test_import_two_thousand_words(self):
+        # 제공 CSV와 같은 규모·형식: UTF-8 BOM, 첫 줄 "영단어,뜻", 2,000개 (VOCA-FR-003)
+        rows = ["영단어,뜻"] + [f"word{index:04d},뜻{index}" for index in range(2000)]
+        rows.append("WORD0001,중복")  # 대소문자만 다른 중복은 건너뛴다
+        raw = ("\ufeff" + "\r\n".join(rows) + "\r\n").encode("utf-8")
+        response = self.client.post(
+            f"{WORDS_API}/import", files={"file": ("words.csv", raw, "text/csv")}, headers=self.headers
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        self.assertEqual((body["added"], body["skipped_duplicate"], body["invalid_count"]), (2000, 1, 0))
+        self.assertEqual(self.words(limit=1)["total"], 2000)
+        # 같은 파일을 다시 가져오면 모두 기존 단어로 건너뛴다
+        again = self.client.post(
+            f"{WORDS_API}/import", files={"file": ("words.csv", raw, "text/csv")}, headers=self.headers
+        ).json()
+        self.assertEqual((again["added"], again["skipped_existing"]), (0, 2000))
+
     def test_other_member_cannot_touch_my_word(self):
         word_id = self.add("apple", "사과").json()["id"]
         other = self.make_auth_client(ip="other")
