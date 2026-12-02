@@ -6,7 +6,7 @@
 from sqlalchemy import and_, case, func, select
 from sqlalchemy.orm import Session
 
-from web.db.tables import TestResult, TestSession, Word
+from web.db.tables import TestResult, TestSession, User, UserSetting, Word
 
 
 def list_sessions_oldest_first(db: Session, user_id: int) -> list[TestSession]:
@@ -35,3 +35,23 @@ def list_most_wrong_words(db: Session, user_id: int, limit: int) -> list[tuple[W
         .limit(limit)
     ).all()
     return [(word, int(wrong), int(asked)) for word, wrong, asked in rows]
+
+
+def list_public_members(db: Session) -> list[User]:
+    """학습 통계를 공개한 회원 (VOCA-FR-051, 052). 비공개 회원은 아예 고르지 않는다."""
+    return list(
+        db.scalars(
+            select(User)
+            .join(UserSetting, UserSetting.user_id == User.id)
+            .where(UserSetting.stats_public.is_(True))
+            .order_by(User.id)
+        )
+    )
+
+
+def find_public_member(db: Session, user_id: int) -> User | None:
+    return db.scalar(
+        select(User)
+        .join(UserSetting, UserSetting.user_id == User.id)
+        .where(User.id == user_id, UserSetting.stats_public.is_(True))
+    )

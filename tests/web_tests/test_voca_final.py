@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 # 2026-11-25 - smart-voca - 기말 과제 요건 테스트: 학교 서버 모드, 단어 직접 등록·CSV, 이력 표, 통계
 # 파일 위치: tests/web_tests/test_voca_final.py
-# 관련 요구사항: VOCA-FR-001~004, 014, 026, 031~034, VOCA-NFR-003, VOCA-SUB-035·036
+# 관련 요구사항: VOCA-FR-001~004, 014, 026, 031~034, 051~053, VOCA-NFR-003, VOCA-SUB-035·036
 
 import unittest
 
@@ -10,7 +10,7 @@ from sqlalchemy import inspect, select
 
 from web.app import create_app
 from web.db.base import make_engine
-from web.db.tables import MemorizeLog, TestResult
+from web.db.tables import MemorizeLog, TestResult, User
 from web.settings import Settings
 from web_tests.support import AuthTestCase, WebTestCase
 from web_tests.test_tests_api import TestsTestCase
@@ -144,6 +144,64 @@ class HistoryTablesTest(TestsTestCase):
             logs = list(db.scalars(select(MemorizeLog)))
         self.assertEqual([(log.day, log.action) for log in logs], [(1, "done")])
 
+
+
+SETTINGS_BODY = {
+    "daily_new_count": 20,
+    "daily_review_count": 5,
+    "daily_wrong_count": 5,
+    "wrong_threshold": 3,
+    "test_format": "multiple",
+    "test_direction": "en_ko",
+}
+
+
+class RankingTest(AuthTestCase):
+    """다른 계정 이력 보기: 공개한 회원만 보이고, 보기만 한다 (VOCA-FR-051~053)."""
+
+    def setUp(self):
+        super().setUp()
+        self.headers = self.verified_member()
+        self.other = self.make_auth_client(ip="other")
+        self.other_headers = self.verified_member("other@example.com", client=self.other)
+        with self.db() as db:
+            self.other_id = db.scalar(select(User.id).where(User.display_name.is_not(None)).order_by(User.id.desc()))
+
+    def set_public(self, client, headers, value):
+        response = client.put("/api/v1/settings", json={**SETTINGS_BODY, "stats_public": value}, headers=headers)
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.json()
+
+    def test_stats_are_private_by_default(self):
+        self.assertFalse(self.client.get("/api/v1/settings").json()["stats_public"])
+        self.assertIn('id="ranking-empty"', self.client.get("/ranking").text)
+        self.assertEqual(self.client.get(f"/members/{self.other_id}/stats").status_code, 404)
+
+    def test_public_member_is_listed_and_viewable(self):
+        self.assertTrue(self.set_public(self.other, self.other_headers, True)["stats_public"])
+        ranking = self.client.get("/ranking").text
+        self.assertIn('id="ranking-table"', ranking)
+        self.assertIn(f'href="/members/{self.other_id}/stats"', ranking)
+        page = self.client.get(f"/members/{self.other_id}/stats")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn('id="stats-owner-note"', page.text)
+
+    def test_turning_private_again_hides_the_member(self):
+        self.set_public(self.other, self.other_headers, True)
+        self.set_public(self.other, self.other_headers, False)
+        self.assertNotIn('id="ranking-table"', self.client.get("/ranking").text)
+        self.assertEqual(self.client.get(f"/members/{self.other_id}/stats").status_code, 404)
+
+    def test_viewer_cannot_change_the_others_settings(self):
+        # 설정 API는 로그인한 본인 것만 바꾼다. 남의 공개 여부를 끄거나 켤 수 없다
+        self.set_public(self.other, self.other_headers, True)
+        self.set_public(self.client, self.headers, False)
+        self.assertTrue(self.other.get("/api/v1/settings").json()["stats_public"])
+
+    def test_anonymous_is_sent_to_login(self):
+        anonymous = self.make_auth_client(ip="anon")
+        response = anonymous.get("/ranking", follow_redirects=False)
+        self.assertEqual(response.status_code, 303)
 
 if __name__ == "__main__":
     unittest.main()

@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from web.repositories import stats_repository
 from web.services.plan_service import KOREA_TIME, PlanService, Progress
+from web.repositories import test_repository
 from web.services.test_service import accuracy_percent
 
 TOP_WRONG_LIMIT = 10
@@ -98,3 +99,45 @@ class StatsService:
             days=days,
             wrong_words=wrong_words,
         )
+
+
+@dataclass
+class RankingRow:
+    rank: int
+    user_id: int
+    display_name: str
+    current_day: int
+    memorized_words: int
+    total_words: int
+    test_count: int
+    overall_percent: int
+    is_me: bool
+
+
+def build_ranking(db: Session, viewer_id: int) -> list[RankingRow]:
+    """학습 통계를 공개한 회원의 순위표 (VOCA-FR-051).
+
+    암기한 단어 수가 많은 순, 같으면 전체 정답률이 높은 순, 그다음 이름 순이다.
+    값은 회원마다 DB 이력으로 계산한다. 수업 규모라 회원별로 따로 세어도 충분하다.
+    """
+    rows = []
+    for member in stats_repository.list_public_members(db):
+        progress = PlanService(db, member.id).progress()
+        count, total, score = test_repository.summarize_sessions(db, member.id)
+        rows.append(
+            RankingRow(
+                rank=0,
+                user_id=member.id,
+                display_name=member.display_name,
+                current_day=progress.current_day,
+                memorized_words=progress.memorized_words,
+                total_words=progress.total_words,
+                test_count=count,
+                overall_percent=accuracy_percent(score, total),
+                is_me=member.id == viewer_id,
+            )
+        )
+    rows.sort(key=lambda row: (-row.memorized_words, -row.overall_percent, row.display_name))
+    for index, row in enumerate(rows, start=1):
+        row.rank = index
+    return rows

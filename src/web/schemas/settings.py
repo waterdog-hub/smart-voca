@@ -5,7 +5,7 @@
 
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 
 # 값의 범위와 한글 안내는 서비스에서 처리한다. 여기서는 형식과 과도한 길이만 막는다
 MAX_CHOICE_LENGTH = 20
@@ -27,3 +27,5 @@ class SettingsData(BaseModel):
     test_direction: ChoiceText
     # 시험 문제 수 기본값 (VOCA-FR-061). 나중에 생긴 칸이라 보내지 않으면 기존 값을 그대로 둔다
     test_count: StrictInt | None = None
+    # 학습 통계 공개 여부 (VOCA-FR-052). 보내지 않으면 기존 값을 그대로 둔다
+    stats_public: StrictBool | None = None

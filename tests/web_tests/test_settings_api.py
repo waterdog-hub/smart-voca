@@ -20,6 +20,7 @@ VALID_SETTINGS = {
     "test_format": "subjective",
     "test_direction": "both",
     "test_count": 15,
+    "stats_public": False,
 }
 DEFAULT_SETTINGS = {
     "daily_new_count": 20,
@@ -29,6 +30,7 @@ DEFAULT_SETTINGS = {
     "test_format": "multiple",
     "test_direction": "en_ko",
     "test_count": 10,
+    "stats_public": False,
 }
 
 

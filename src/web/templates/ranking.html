@@ -1,0 +1,33 @@
+{# 2026-12-02 - smart-voca - 순위표: 학습 통계를 공개한 회원 목록 (VOCA-FR-051~053). 파일 위치: src/web/templates/ranking.html #}
+{% extends "member_base.html" %}
+{% block member_content %}
+<p class="help" id="ranking-my-status">
+  {% if my_stats_public %}내 학습 통계를 공개하고 있습니다.{% else %}내 학습 통계는 비공개입니다. 다른 회원에게는 보이지 않습니다.{% endif %}
+  공개 여부는 <a href="/settings">설정</a>에서 바꿉니다.
+</p>
+{% if rows %}
+<div class="table-scroll">
+  <table class="plan-table" id="ranking-table">
+    <thead>
+      <tr><th scope="col">순위</th><th scope="col">이름</th><th scope="col">현재 일차</th><th scope="col">암기한 단어</th><th scope="col">시험</th><th scope="col">전체 정답률</th><th scope="col">통계</th></tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr{% if row.is_me %} aria-current="true"{% endif %}>
+        <td data-label="순위">{{ row.rank }}</td>
+        <td data-label="이름">{{ row.display_name }}{% if row.is_me %} (나){% endif %}</td>
+        <td data-label="현재 일차">{{ row.current_day }}</td>
+        <td data-label="암기한 단어">{{ row.memorized_words }} / {{ row.total_words }}</td>
+        <td data-label="시험">{{ row.test_count }}회</td>
+        <td data-label="전체 정답률">{% if row.test_count %}{{ row.overall_percent }}%{% else %}-{% endif %}</td>
+        <td data-label="통계"><a href="/members/{{ row.user_id }}/stats">보기</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="help">암기한 단어가 많은 순서입니다. 같으면 전체 정답률이 높은 순서입니다. 다른 회원의 통계는 보기만 할 수 있습니다.</p>
+{% else %}
+<p class="help" id="ranking-empty">아직 학습 통계를 공개한 회원이 없습니다.</p>
+{% endif %}
+{% endblock %}

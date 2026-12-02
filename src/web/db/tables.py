@@ -194,6 +194,8 @@ class UserSetting(Base):
     test_count: Mapped[int] = mapped_column(
         Integer, default=DEFAULT_TEST_COUNT, server_default=text(str(DEFAULT_TEST_COUNT))
     )
+    # 다른 회원에게 내 학습 통계를 보여 줄지. 본인이 정하고 기본은 비공개다 (VOCA-FR-052, 마이그레이션 0006)
+    stats_public: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     current_day: Mapped[int] = default_setting_column("current_day")
     # 가리키던 진도 항목이 지워지면 커서를 비운다 (데이터 모델 §3.4)
     memorize_cursor_item_id: Mapped[int | None] = mapped_column(

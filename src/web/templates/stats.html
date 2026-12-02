@@ -2,6 +2,9 @@
 {% extends "member_base.html" %}
 {% block member_content %}
 {% set progress = stats.progress %}
+{% if owner_name and not is_owner %}
+<p class="help" id="stats-owner-note">{{ owner_name }} 님이 공개한 학습 통계입니다. 보기만 할 수 있습니다. <a href="/ranking">순위표로 돌아가기</a></p>
+{% endif %}
 <div class="stat-grid">
   <section class="stat-tile" aria-labelledby="stats-day-title">
     <h2 id="stats-day-title"><span aria-hidden="true">🔥</span> 현재 일차</h2>
@@ -28,7 +31,7 @@
   </ol>
   <p class="help">최근 {{ stats.sessions | length }}회를 보여 줍니다.</p>
   {% else %}
-  <p class="help" id="stats-no-tests">아직 시험 기록이 없습니다. <a href="/tests">시험 보러 가기</a></p>
+  <p class="help" id="stats-no-tests">아직 시험 기록이 없습니다.{% if not owner_name or is_owner %} <a href="/tests">시험 보러 가기</a>{% endif %}</p>
   {% endif %}
 </section>
 

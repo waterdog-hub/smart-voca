@@ -17,7 +17,8 @@ from web.schemas.common import MAX_DB_INT
 from web.services.plan_service import KOREA_TIME, PlanService
 from web.services.social_providers import PROVIDER_LABELS, PROVIDER_NAMES
 from web.services.setting_service import COUNT_FIELDS, DIRECTION_CHOICES, FORMAT_CHOICES
-from web.services.stats_service import StatsService
+from web.services.stats_service import StatsService, build_ranking
+from web.repositories import stats_repository
 from web.services.test_service import (
     MAX_QUESTION_COUNT,
     MIN_QUESTION_COUNT,
@@ -245,6 +246,46 @@ def stats_page(request: Request, current: OptionalSession, db: DbSession) -> Res
         return _login_redirect(request)
     return _render_member_page(
         request, current, "stats.html", "학습 통계", "stats", stats=StatsService(db, current.user.id).build()
+    )
+
+
+@router.get("/ranking")
+def ranking_page(request: Request, current: OptionalSession, db: DbSession) -> Response:
+    # 학습 통계를 공개한 회원의 순위표 (VOCA-FR-051). 비공개 회원은 목록에 없다 (VOCA-FR-052)
+    if current is None:
+        return _login_redirect(request)
+    my_setting = setting_repository.get_settings(db, current.user.id)
+    return _render_member_page(
+        request,
+        current,
+        "ranking.html",
+        "순위표",
+        "ranking",
+        rows=build_ranking(db, current.user.id),
+        my_stats_public=my_setting.stats_public,
+    )
+
+
+@router.get("/members/{user_id:int}/stats")
+def member_stats_page(user_id: int, request: Request, current: OptionalSession, db: DbSession) -> Response:
+    # 다른 회원의 학습 통계는 보기만 한다 (VOCA-FR-053). 이 페이지에는 쓰기 버튼이 없고,
+    # 쓰기 API는 모두 로그인한 본인의 user_id 로만 동작하므로 남의 기록을 고칠 길이 없다
+    if current is None:
+        return _login_redirect(request)
+    member = stats_repository.find_public_member(db, user_id)
+    if member is None and user_id != current.user.id:
+        # 비공개 회원과 없는 회원을 구분하지 않는다 (D-A09와 같은 방식)
+        raise HTTPException(status_code=404)
+    owner = member or current.user
+    return _render_member_page(
+        request,
+        current,
+        "stats.html",
+        f"{owner.display_name} 님의 학습 통계",
+        "ranking",
+        stats=StatsService(db, owner.id).build(),
+        owner_name=owner.display_name,
+        is_owner=owner.id == current.user.id,
     )
 
 

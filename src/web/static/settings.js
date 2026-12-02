@@ -10,6 +10,8 @@ const SETTINGS_INVALID_MESSAGE = "입력값을 확인해 주세요.";
 const settingsForm = document.getElementById("settings-form");
 const countInputs = [...settingsForm.querySelectorAll('input[type="number"]')];
 const choiceInputs = [...settingsForm.querySelectorAll("select")];
+// 참거짓 칸: 학습 통계 공개 여부 (VOCA-FR-052)
+const checkInputs = [...settingsForm.querySelectorAll('input[type="checkbox"]')];
 let savedSettings = null;
 
 function findCountProblem(input) {
@@ -46,12 +48,14 @@ function fillSettings(values) {
   for (const input of [...countInputs, ...choiceInputs]) {
     input.value = values[input.name];
   }
+  for (const input of checkInputs) input.checked = Boolean(values[input.name]);
 }
 
 function readSettings() {
   const values = {};
   for (const input of countInputs) values[input.name] = Number(input.value);
   for (const input of choiceInputs) values[input.name] = input.value;
+  for (const input of checkInputs) values[input.name] = input.checked;
   return values;
 }
 
